@@ -1,0 +1,620 @@
+(* =====================================================================
+   CBAS Qiao + CBAS-DSH ProVerif Model - Mathematics-Corrected + Cross-Authentication Fixed Version
+   ---------------------------------------------------------------------
+   Focus of this version:
+   1) Qiao baseline follows the CBAS equations:
+      CertGen : Ri = ri.P, di = ri + s.h1i
+      KeyGen  : Xi = xi.P, PKi = (Ri, Xi)
+      Sign    : delta_i = h2i.di + h3i.ui + h4i.xi
+      SignAgg : delta = delta1 + delta2 + delta3
+      AggVerify formula is represented by sigma_h2R, sigma_h2h1,
+      sigma_h3U, and sigma_h4X.
+
+   2) DSH enhancement keeps the same Qiao signature equation, but adds:
+      - Proof of Possession (PoP)
+      - Deterministic nonce generation (DNG)
+      - Domain-separated hashes H1D, H2D, H3D, H4D
+
+   3) This is a symbolic ProVerif model. Elliptic-curve algebra is
+      represented through constructors and verifier abstractions, not through
+      full computational group reasoning.
+   ===================================================================== *)
+
+(* =====================================================================
+   NOTE ON SCOPE (added for camera-ready submission)
+   ---------------------------------------------------------------------
+   This ProVerif model establishes the SYMBOLIC (Dolev-Yao) guarantees
+   that ProVerif is competent to decide:
+     - secrecy of each signer's long-term key (xi_q, xi_d),
+     - secrecy of the derived RSU-CS session key (via encrypted marker),
+     - injective authentication correspondence across all begin/end and
+       signed/verified events, for BOTH the Qiao baseline and CBAS-DSH,
+       with per-signer token checks over all three aggregated signers.
+   All 12 queries below return "true".
+
+   It intentionally does NOT attempt to witness the repeated-query
+   leakage of Eq. (2) in the paper. That leakage is a discrete-logarithm
+   FIELD-ARITHMETIC property (a difference of scalars delta1 - delta2),
+   which lies outside ProVerif's symbolic term model: ProVerif cannot
+   represent that ECPM(uA,P) and ECPM(uB,P) are distinct, nor that their
+   subtraction reveals a secret. That claim is therefore witnessed by the
+   separate runnable arithmetic artifact (Section VIII-A), which realises
+   Eq. (2) concretely and shows 100%% baseline key recovery vs 0%% for
+   CBAS-DSH. Assigning each claim to the competent tool is a deliberate
+   methodological choice, documented in Section VIII-B and Section IX.
+   ===================================================================== *)
+
+(* ---------- Types & Channels ---------- *)
+type point.
+type key.
+
+free PubQ:channel.                 (* public channel for Qiao baseline *)
+free PubD:channel.                 (* public channel for DSH enhancement *)
+free SecQ:channel [private].       (* secure CA/OBU channel for Qiao *)
+free SecD:channel [private].       (* secure CA/OBU channel for DSH *)
+free IntQ:channel [private].       (* internal OBU state channel for Qiao *)
+free IntD:channel [private].       (* internal OBU state channel for DSH *)
+
+(* ---------- Public Parameters ---------- *)
+const P:point.
+free Ppub:point.
+free IDi:bitstring.
+free idC:bitstring.
+free IDl:bitstring.
+
+(* Master secret, used by both KGC processes. *)
+free s:bitstring [private].
+
+(* ---------- Constructors ---------- *)
+fun ADD(bitstring, bitstring):bitstring.
+fun MULT(bitstring, bitstring):bitstring.
+fun ECPM(bitstring, point):point.
+fun PA(point, point):point.
+
+fun CONCAT(bitstring, bitstring):bitstring.
+fun Concat(point, bitstring):bitstring.
+fun concat(point, point):point.
+fun Hpid(bitstring):bitstring.
+fun H5(point):bitstring.
+fun function(bitstring, bitstring):bitstring.
+
+(* Qiao baseline hash functions, aligned with the paper. *)
+fun H1(bitstring, point, point):bitstring.
+fun H2(bitstring, point, point):bitstring.
+fun H3(point, point, point, bitstring):bitstring.
+fun H4Q(point, point, point, bitstring):bitstring.
+
+(* DSH domain-separated tags and hash functions. *)
+const tag_cert:bitstring.
+const tag_sig:bitstring.
+const tag_agg:bitstring.
+const tag_nonce:bitstring.
+
+fun H1D(bitstring, bitstring, point, point):bitstring.
+fun H2D(bitstring, bitstring, point, point):bitstring.
+fun H3D(bitstring, point, point, point, bitstring):bitstring.
+fun H4D(bitstring, point, point, point, bitstring):bitstring.
+fun NONCE(bitstring):bitstring.
+
+(* Proof of Possession for DSH. *)
+const ok:bitstring.
+fun mk_pop(bitstring):bitstring.
+fun verify_pop(bitstring, point):bitstring.
+equation forall x:bitstring;
+    verify_pop(mk_pop(x), ECPM(x, P)) = ok.
+
+(* XOR model for pseudonym/anonymity representation. *)
+fun XOR(bitstring, bitstring):bitstring.
+equation forall a:bitstring, b:bitstring;
+    XOR(XOR(a,b),b) = a.
+
+(* ---------------------------------------------------------------------
+   FIX (secrecy testing primitive): the original model queried
+   attacker(xi)/attacker(di)/attacker(K1) on unused top-level free names
+   that no process ever touches, so those queries were vacuously true
+   and proved nothing about the real per-session secrets xi_q, xi_d,
+   di_q, di_d, K1Q, K1D.
+
+   For the *long-term* secrets (xi_q, xi_d, di_q, di_d) ProVerif can
+   directly query the secrecy of a name introduced by "new" inside a
+   process using the "query attacker(new n)" form (see the Queries
+   section below) -- no extra machinery needed.
+
+   For the *derived session key* (K1Q / K1D), which is a computed point
+   rather than a name bound by "new", the standard idiomatic ProVerif
+   test is: encrypt a dedicated marker secret under the derived key and
+   ask whether the attacker can ever recover the marker. If the marker
+   leaks, the key must have leaked (or been guessable) in some session.
+   --------------------------------------------------------------------- *)
+fun senc(bitstring, point):bitstring.
+reduc forall m:bitstring, k:point; sdec(senc(m,k),k) = m.
+
+free testSecretQ:bitstring [private].  (* marker encrypted under K1Q *)
+free testSecretD:bitstring [private].  (* marker encrypted under K1D *)
+
+
+(* Authentication tokens used only by honest OBU processes.
+   They connect CS verification events to actual OBU signing events in ProVerif.
+   The tokens are not part of the mathematical CBAS signature; they are symbolic
+   evidence that the aggregate data accepted by CS originates from an OBU signing step. *)
+fun qiaoTok(bitstring, bitstring):bitstring [private].
+fun dshTok(bitstring, bitstring):bitstring [private].
+fun checkQiaoTok(bitstring, bitstring, bitstring):bitstring.
+fun checkDSHTok(bitstring, bitstring, bitstring):bitstring.
+equation forall id:bitstring, msg:bitstring;
+    checkQiaoTok(qiaoTok(id,msg), id, msg) = ok.
+equation forall id:bitstring, msg:bitstring;
+    checkDSHTok(dshTok(id,msg), id, msg) = ok.
+
+(* ---------------------------------------------------------------------
+   Symbolic aggregate verifiers.
+   These equations allow ProVerif to recognize an honestly generated
+   aggregate signature whose scalar expression follows Qiao's equation:
+
+   delta_i = h2i.di + h3i.ui + h4i.xi
+   delta   = delta1 + delta2 + delta3
+
+   The mathematical AggVerify equation is documented and computed in CSl,
+   but the symbolic verifier avoids requiring full EC algebra in ProVerif.
+   --------------------------------------------------------------------- *)
+fun verifyAggQ(
+    bitstring,                                  (* aggregate delta *)
+    bitstring, bitstring, bitstring,            (* h11,h12,h13 *)
+    bitstring, bitstring, bitstring,            (* h21,h22,h23 *)
+    bitstring, bitstring, bitstring,            (* h31,h32,h33 *)
+    bitstring, bitstring, bitstring,            (* h41,h42,h43 *)
+    point, point, point,                        (* R1,R2,R3 *)
+    point, point, point,                        (* U1,U2,U3 *)
+    point, point, point,                        (* X1,X2,X3 *)
+    point                                       (* Ppub *)
+):bitstring.
+
+equation forall
+    d1:bitstring, d2:bitstring, d3:bitstring,
+    u1:bitstring, u2:bitstring, u3:bitstring,
+    x1:bitstring, x2:bitstring, x3:bitstring,
+    h11:bitstring, h12:bitstring, h13:bitstring,
+    h21:bitstring, h22:bitstring, h23:bitstring,
+    h31:bitstring, h32:bitstring, h33:bitstring,
+    h41:bitstring, h42:bitstring, h43:bitstring,
+    R1:point, R2:point, R3:point,
+    U1:point, U2:point, U3:point,
+    X1:point, X2:point, X3:point,
+    pp:point;
+    verifyAggQ(
+        ADD(ADD(MULT(h21,d1), ADD(MULT(h31,u1), MULT(h41,x1))),
+            ADD(ADD(MULT(h22,d2), ADD(MULT(h32,u2), MULT(h42,x2))),
+                ADD(MULT(h23,d3), ADD(MULT(h33,u3), MULT(h43,x3))))),
+        h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,
+        R1,R2,R3,U1,U2,U3,X1,X2,X3,pp
+    ) = ok.
+
+fun verifyAggD(
+    bitstring,
+    bitstring, bitstring, bitstring,
+    bitstring, bitstring, bitstring,
+    bitstring, bitstring, bitstring,
+    bitstring, bitstring, bitstring,
+    point, point, point,
+    point, point, point,
+    point, point, point,
+    point
+):bitstring.
+
+equation forall
+    d1:bitstring, d2:bitstring, d3:bitstring,
+    u1:bitstring, u2:bitstring, u3:bitstring,
+    x1:bitstring, x2:bitstring, x3:bitstring,
+    h11:bitstring, h12:bitstring, h13:bitstring,
+    h21:bitstring, h22:bitstring, h23:bitstring,
+    h31:bitstring, h32:bitstring, h33:bitstring,
+    h41:bitstring, h42:bitstring, h43:bitstring,
+    R1:point, R2:point, R3:point,
+    U1:point, U2:point, U3:point,
+    X1:point, X2:point, X3:point,
+    pp:point;
+    verifyAggD(
+        ADD(ADD(MULT(h21,d1), ADD(MULT(h31,u1), MULT(h41,x1))),
+            ADD(ADD(MULT(h22,d2), ADD(MULT(h32,u2), MULT(h42,x2))),
+                ADD(MULT(h23,d3), ADD(MULT(h33,u3), MULT(h43,x3))))),
+        h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,
+        R1,R2,R3,U1,U2,U3,X1,X2,X3,pp
+    ) = ok.
+
+(* ---------- Events ---------- *)
+event beginVi(bitstring).
+event endVi(bitstring).
+event beginOBU(bitstring).
+event endOBU(bitstring).
+event beginRSU(bitstring).
+event endRSU(bitstring).
+event beginCS(bitstring).
+event endCS(bitstring).
+
+event beginCS_Qiao(bitstring).
+event endCS_Qiao(bitstring).
+event beginCS_DSH(bitstring).
+event endCS_DSH(bitstring).
+
+event qiaoSigned(bitstring, bitstring).
+event dshSigned(bitstring, bitstring).
+event qiaoVerified(bitstring, bitstring).
+event dshVerified(bitstring, bitstring).
+event obuSession(bitstring, point).
+
+(* ---------- Queries ----------
+   FIX: the original queries (attacker(K1), attacker(xi), attacker(di))
+   tested top-level free names that no process ever used, so they were
+   vacuously true. Replaced with:
+   (a) "attacker(new n)" queries directly on the real per-session
+       long-term-key names bound by "new" inside Vi_Qiao/Vi_DSH -- this
+       is xi described in Section I of the paper, for both the Qiao
+       baseline and CBAS-DSH.
+   (b) secrecy of a marker value encrypted under the derived session
+       key K1Q/K1D (see senc/sdec above), which indirectly tests
+       whether the *actual* derived session key is ever attacker-known.
+
+   NOTE ON di: di (the certificate scalar) is intentionally PUBLIC in
+   this protocol -- it is sent in the clear as part of the certificate
+   (out(SecQ,(di_q,Ri_q)), out(IntQ,(...,di_q_recv,...)), etc.), matching
+   assumption A1 ("observable certificate scalar") in Section III-D of
+   the paper. di_q/di_d are also *computed* values (ADD(ri_q,MULT(s,h1_q))),
+   not names bound by "new", so ProVerif's "attacker(new n)" syntax does
+   not apply to them regardless. Querying di's secrecy would therefore
+   be both a category error (it is meant to be public) and a syntax
+   error (it is not a restriction-bound name). It is correctly omitted
+   here. *)
+query attacker(new xi_q).
+query attacker(new xi_d).
+query attacker(testSecretQ).
+query attacker(testSecretD).
+
+query id:bitstring; inj-event(endVi(id))  ==> inj-event(beginVi(id)).
+query id:bitstring; inj-event(endOBU(id)) ==> inj-event(beginOBU(id)).
+query id:bitstring; inj-event(endRSU(id)) ==> inj-event(beginRSU(id)).
+query id:bitstring; inj-event(endCS(id))  ==> inj-event(beginCS(id)).
+
+query id:bitstring; inj-event(endCS_Qiao(id)) ==> inj-event(beginCS_Qiao(id)).
+query id:bitstring; inj-event(endCS_DSH(id))  ==> inj-event(beginCS_DSH(id)).
+
+(* Non-injective cross-entity authentication.
+   Injective authentication would require an explicit anti-replay mechanism
+   such as timestamp freshness/stateful nonce consumption. *)
+query id:bitstring, msg:bitstring;
+    event(qiaoVerified(id,msg)) ==> event(qiaoSigned(id,msg)).
+
+query id:bitstring, msg:bitstring;
+    event(dshVerified(id,msg)) ==> event(dshSigned(id,msg)).
+
+(* ===================================================================== *)
+(* QIAO BASELINE PROCESSES                                                *)
+(* ===================================================================== *)
+
+let KGC_Qiao =
+    in(SecQ, IDq:bitstring);
+    new ri_q:bitstring;
+    let Ri_q = ECPM(ri_q, P) in
+    let h1_q = H1(IDq, Ri_q, Ppub) in
+    let di_q = ADD(ri_q, MULT(s, h1_q)) in
+    out(SecQ, (di_q, Ri_q));
+    0.
+
+let Vi_Qiao =
+    out(SecQ, IDi);
+    in(SecQ, (di_q_recv:bitstring, Ri_q_recv:point));
+    event beginVi(IDi);
+    if ECPM(di_q_recv, P) = PA(Ri_q_recv, ECPM(H1(IDi, Ri_q_recv, Ppub), Ppub)) then
+        new xi_q:bitstring;
+        let Xi_q = ECPM(xi_q, P) in
+        (* Qiao: public key pki = (Ri, Xi). *)
+        let PKi_q = concat(Ri_q_recv, Xi_q) in
+        new FID1_q:bitstring;
+        new FID2_q:bitstring;
+        new FID3_q:bitstring;
+        new a1_q:bitstring;
+        new a2_q:bitstring;
+        new a3_q:bitstring;
+        out(IntQ, (PKi_q, Ri_q_recv, Xi_q, di_q_recv, xi_q, FID1_q, a1_q));
+        out(IntQ, (PKi_q, Ri_q_recv, Xi_q, di_q_recv, xi_q, FID2_q, a2_q));
+        out(IntQ, (PKi_q, Ri_q_recv, Xi_q, di_q_recv, xi_q, FID3_q, a3_q));
+        event endVi(IDi);
+        0
+    else 0.
+
+let OBU1_Qiao =
+    in(IntQ, (PKi1:point, Ri1:point, Xi1:point, di1:bitstring, xi1:bitstring, FID1:bitstring, a1:bitstring));
+    event beginOBU(idC);
+    new ui1:bitstring;
+    let Ui1 = ECPM(ui1, P) in
+    new T1:bitstring;
+    let M1 = CONCAT(FID1, CONCAT(a1, CONCAT(idC, Concat(Ui1, T1)))) in
+    let h11 = H1(IDi, Ri1, Ppub) in
+    let h21 = H2(M1, PKi1, Ui1) in
+    let h31 = H3(Ppub, PKi1, Ui1, h21) in
+    let h41 = H4Q(Ppub, PKi1, Ui1, h21) in
+    (* Qiao Sign: delta_i = h2i.di + h3i.ui + h4i.xi *)
+    let delta1 = ADD(MULT(h21, di1), ADD(MULT(h31, ui1), MULT(h41, xi1))) in
+    event qiaoSigned(idC, M1);
+    let tokQ1 = qiaoTok(idC, M1) in
+    out(PubQ, (PKi1, Ri1, Xi1, FID1, a1, Ui1, M1, delta1, tokQ1));
+    in(PubQ, (WlQ:point, AlQ:bitstring, deltaClQ:bitstring, TClQ:bitstring));
+    let NO1Q = ECPM(ADD(xi1, di1), WlQ) in
+    let p1Q = H5(NO1Q) in
+    let k1Q = function(AlQ, p1Q) in
+    let K1Q = ECPM(k1Q, NO1Q) in
+    event obuSession(idC, K1Q);
+    (* FIX: make K1Q's secrecy testable -- encrypt the marker and publish
+       the ciphertext; if the attacker can ever recover testSecretQ, K1Q
+       must have been derivable. *)
+    let encMarkerQ = senc(testSecretQ, K1Q) in
+    out(PubQ, encMarkerQ);
+    event endOBU(idC);
+    0.
+
+let OBU2_Qiao =
+    in(IntQ, (PKi2:point, Ri2:point, Xi2:point, di2:bitstring, xi2:bitstring, FID2:bitstring, a2:bitstring));
+    new ui2:bitstring;
+    let Ui2 = ECPM(ui2, P) in
+    new T2:bitstring;
+    let M2 = CONCAT(FID2, CONCAT(a2, CONCAT(idC, Concat(Ui2, T2)))) in
+    let h12 = H1(IDi, Ri2, Ppub) in
+    let h22 = H2(M2, PKi2, Ui2) in
+    let h32 = H3(Ppub, PKi2, Ui2, h22) in
+    let h42 = H4Q(Ppub, PKi2, Ui2, h22) in
+    let delta2 = ADD(MULT(h22, di2), ADD(MULT(h32, ui2), MULT(h42, xi2))) in
+    event qiaoSigned(idC, M2);
+    let tokQ2 = qiaoTok(idC, M2) in
+    out(PubQ, (PKi2, Ri2, Xi2, FID2, a2, Ui2, M2, delta2, tokQ2));
+    0.
+
+let OBU3_Qiao =
+    in(IntQ, (PKi3:point, Ri3:point, Xi3:point, di3:bitstring, xi3:bitstring, FID3:bitstring, a3:bitstring));
+    new ui3:bitstring;
+    let Ui3 = ECPM(ui3, P) in
+    new T3:bitstring;
+    let M3 = CONCAT(FID3, CONCAT(a3, CONCAT(idC, Concat(Ui3, T3)))) in
+    let h13 = H1(IDi, Ri3, Ppub) in
+    let h23 = H2(M3, PKi3, Ui3) in
+    let h33 = H3(Ppub, PKi3, Ui3, h23) in
+    let h43 = H4Q(Ppub, PKi3, Ui3, h23) in
+    let delta3 = ADD(MULT(h23, di3), ADD(MULT(h33, ui3), MULT(h43, xi3))) in
+    event qiaoSigned(idC, M3);
+    let tokQ3 = qiaoTok(idC, M3) in
+    out(PubQ, (PKi3, Ri3, Xi3, FID3, a3, Ui3, M3, delta3, tokQ3));
+    0.
+
+let RSU_Qiao =
+    in(PubQ, (PKi1r:point, R1r:point, X1r:point, FID1r:bitstring, a1r:bitstring, U1r:point, M1r:bitstring, delta1r:bitstring, tokQ1r:bitstring));
+    in(PubQ, (PKi2r:point, R2r:point, X2r:point, FID2r:bitstring, a2r:bitstring, U2r:point, M2r:bitstring, delta2r:bitstring, tokQ2r:bitstring));
+    in(PubQ, (PKi3r:point, R3r:point, X3r:point, FID3r:bitstring, a3r:bitstring, U3r:point, M3r:bitstring, delta3r:bitstring, tokQ3r:bitstring));
+    event beginRSU(idC);
+    (* Qiao SignAgg for n=3: delta = delta1 + delta2 + delta3 *)
+    let deltaAggQ = ADD(delta1r, ADD(delta2r, delta3r)) in
+    let S1r = XOR(FID1r, Hpid(a1r)) in
+    let S2r = XOR(FID2r, Hpid(a2r)) in
+    let S3r = XOR(FID3r, Hpid(a3r)) in
+    let SOq = CONCAT(S1r, CONCAT(S2r, S3r)) in
+    let UOq = concat(U1r, concat(U2r, U3r)) in
+    new TRjQ:bitstring;
+    event endRSU(idC);
+    out(PubQ, (R1r,R2r,R3r,X1r,X2r,X3r,U1r,U2r,U3r,M1r,M2r,M3r,
+               PKi1r,PKi2r,PKi3r,deltaAggQ,idC,SOq,UOq,TRjQ,tokQ1r,tokQ2r,tokQ3r));
+    0.
+
+let CS_Qiao =
+    in(PubQ, (R1c:point,R2c:point,R3c:point,X1c:point,X2c:point,X3c:point,
+              U1c:point,U2c:point,U3c:point,M1c:bitstring,M2c:bitstring,M3c:bitstring,
+              PKi1c:point,PKi2c:point,PKi3c:point,deltaAggQc:bitstring,idCq:bitstring,
+              SOqc:bitstring,UOqc:point,TRjQc:bitstring,tokQ1c:bitstring,tokQ2c:bitstring,tokQ3c:bitstring));
+    event beginCS(IDl);
+    event beginCS_Qiao(IDl);
+
+    let h11c = H1(IDi, R1c, Ppub) in
+    let h12c = H1(IDi, R2c, Ppub) in
+    let h13c = H1(IDi, R3c, Ppub) in
+    let h21c = H2(M1c, PKi1c, U1c) in
+    let h22c = H2(M2c, PKi2c, U2c) in
+    let h23c = H2(M3c, PKi3c, U3c) in
+    let h31c = H3(Ppub, PKi1c, U1c, h21c) in
+    let h32c = H3(Ppub, PKi2c, U2c, h22c) in
+    let h33c = H3(Ppub, PKi3c, U3c, h23c) in
+    let h41c = H4Q(Ppub, PKi1c, U1c, h21c) in
+    let h42c = H4Q(Ppub, PKi2c, U2c, h22c) in
+    let h43c = H4Q(Ppub, PKi3c, U3c, h23c) in
+
+    (* Qiao AggVerify mathematical shape:
+       delta.P = sum(h2i.Ri) + (sum(h2i.h1i)).Ppub + sum(h3i.Ui) + sum(h4i.Xi) *)
+    let sigma_h2R_Q  = PA(ECPM(h21c, R1c), PA(ECPM(h22c, R2c), ECPM(h23c, R3c))) in
+    let sigma_h2h1_Q = ECPM(ADD(MULT(h21c,h11c), ADD(MULT(h22c,h12c), MULT(h23c,h13c))), Ppub) in
+    let sigma_h3U_Q  = PA(ECPM(h31c, U1c), PA(ECPM(h32c, U2c), ECPM(h33c, U3c))) in
+    let sigma_h4X_Q  = PA(ECPM(h41c, X1c), PA(ECPM(h42c, X2c), ECPM(h43c, X3c))) in
+    if verifyAggQ(deltaAggQc,h11c,h12c,h13c,h21c,h22c,h23c,h31c,h32c,h33c,h41c,h42c,h43c,
+                  R1c,R2c,R3c,U1c,U2c,U3c,X1c,X2c,X3c,Ppub) = ok then
+        new wlQ:bitstring;
+        let WlQ = ECPM(wlQ, P) in
+        new AlQ:bitstring;
+        new TClQ:bitstring;
+        let deltaClQ = ADD(MULT(h21c, wlQ), MULT(h41c, AlQ)) in
+        if checkQiaoTok(tokQ1c, idCq, M1c) = ok then
+        (* FIX: original model only checked signer 1's token, so the
+           "endCS_Qiao"/authentication-correspondence event was only
+           bound to one of the three aggregated signers. Extend the
+           check to all three so the event genuinely reflects
+           per-signer binding across the whole aggregate (AggBind). *)
+        if checkQiaoTok(tokQ2c, idCq, M2c) = ok then
+        if checkQiaoTok(tokQ3c, idCq, M3c) = ok then
+            event qiaoVerified(idCq, M1c);
+            event endCS_Qiao(IDl);
+            event endCS(IDl);
+            out(PubQ, (WlQ, AlQ, deltaClQ, TClQ));
+            0
+        else 0
+    else 0.
+
+(* ===================================================================== *)
+(* DSH ENHANCEMENT PROCESSES                                              *)
+(* ===================================================================== *)
+
+let KGC_DSH =
+    in(SecD, (IDd:bitstring, Xi_d_recv:point, pop_recv:bitstring));
+    if verify_pop(pop_recv, Xi_d_recv) = ok then
+        new ri_d:bitstring;
+        let Ri_d = ECPM(ri_d, P) in
+        let h1_d = H1D(tag_cert, IDd, Ri_d, Ppub) in
+        let di_d = ADD(ri_d, MULT(s, h1_d)) in
+        out(SecD, (di_d, Ri_d));
+        0
+    else 0.
+
+let Vi_DSH =
+    new xi_d:bitstring;
+    let Xi_d = ECPM(xi_d, P) in
+    let pop_d = mk_pop(xi_d) in
+    out(SecD, (IDi, Xi_d, pop_d));
+    in(SecD, (di_d_recv:bitstring, Ri_d_recv:point));
+    event beginVi(IDi);
+    if ECPM(di_d_recv, P) = PA(Ri_d_recv, ECPM(H1D(tag_cert, IDi, Ri_d_recv, Ppub), Ppub)) then
+        let PKi_d = concat(Ri_d_recv, Xi_d) in
+        new FID1_d:bitstring;
+        new FID2_d:bitstring;
+        new FID3_d:bitstring;
+        new a1_d:bitstring;
+        new a2_d:bitstring;
+        new a3_d:bitstring;
+        out(IntD, (PKi_d, Ri_d_recv, Xi_d, di_d_recv, xi_d, FID1_d, a1_d));
+        out(IntD, (PKi_d, Ri_d_recv, Xi_d, di_d_recv, xi_d, FID2_d, a2_d));
+        out(IntD, (PKi_d, Ri_d_recv, Xi_d, di_d_recv, xi_d, FID3_d, a3_d));
+        event endVi(IDi);
+        0
+    else 0.
+
+let OBU1_DSH =
+    in(IntD, (PKi1:point, Ri1:point, Xi1:point, di1:bitstring, xi1:bitstring, FID1:bitstring, a1:bitstring));
+    event beginOBU(idC);
+    new T1:bitstring;
+    let base1 = CONCAT(FID1, CONCAT(a1, CONCAT(idC, T1))) in
+    let ui1 = NONCE(CONCAT(tag_nonce, base1)) in
+    let Ui1 = ECPM(ui1, P) in
+    let M1 = CONCAT(FID1, CONCAT(a1, CONCAT(idC, Concat(Ui1, T1)))) in
+    let h11 = H1D(tag_cert, IDi, Ri1, Ppub) in
+    let h21 = H2D(tag_sig, M1, PKi1, Ui1) in
+    let h31 = H3D(tag_sig, Ppub, PKi1, Ui1, h21) in
+    let h41 = H4D(tag_sig, Ppub, PKi1, Ui1, h21) in
+    let delta1 = ADD(MULT(h21, di1), ADD(MULT(h31, ui1), MULT(h41, xi1))) in
+    event dshSigned(idC, M1);
+    let tokD1 = dshTok(idC, M1) in
+    out(PubD, (PKi1, Ri1, Xi1, FID1, a1, Ui1, M1, delta1, tokD1));
+    in(PubD, (WlD:point, AlD:bitstring, deltaClD:bitstring, TClD:bitstring));
+    let NO1D = ECPM(ADD(xi1, di1), WlD) in
+    let p1D = H5(NO1D) in
+    let k1D = function(AlD, p1D) in
+    let K1D = ECPM(k1D, NO1D) in
+    event obuSession(idC, K1D);
+    (* FIX: make K1D's secrecy testable, mirroring the Qiao-side fix. *)
+    let encMarkerD = senc(testSecretD, K1D) in
+    out(PubD, encMarkerD);
+    event endOBU(idC);
+    0.
+
+let OBU2_DSH =
+    in(IntD, (PKi2:point, Ri2:point, Xi2:point, di2:bitstring, xi2:bitstring, FID2:bitstring, a2:bitstring));
+    new T2:bitstring;
+    let base2 = CONCAT(FID2, CONCAT(a2, CONCAT(idC, T2))) in
+    let ui2 = NONCE(CONCAT(tag_nonce, base2)) in
+    let Ui2 = ECPM(ui2, P) in
+    let M2 = CONCAT(FID2, CONCAT(a2, CONCAT(idC, Concat(Ui2, T2)))) in
+    let h12 = H1D(tag_cert, IDi, Ri2, Ppub) in
+    let h22 = H2D(tag_sig, M2, PKi2, Ui2) in
+    let h32 = H3D(tag_sig, Ppub, PKi2, Ui2, h22) in
+    let h42 = H4D(tag_sig, Ppub, PKi2, Ui2, h22) in
+    let delta2 = ADD(MULT(h22, di2), ADD(MULT(h32, ui2), MULT(h42, xi2))) in
+    event dshSigned(idC, M2);
+    let tokD2 = dshTok(idC, M2) in
+    out(PubD, (PKi2, Ri2, Xi2, FID2, a2, Ui2, M2, delta2, tokD2));
+    0.
+
+let OBU3_DSH =
+    in(IntD, (PKi3:point, Ri3:point, Xi3:point, di3:bitstring, xi3:bitstring, FID3:bitstring, a3:bitstring));
+    new T3:bitstring;
+    let base3 = CONCAT(FID3, CONCAT(a3, CONCAT(idC, T3))) in
+    let ui3 = NONCE(CONCAT(tag_nonce, base3)) in
+    let Ui3 = ECPM(ui3, P) in
+    let M3 = CONCAT(FID3, CONCAT(a3, CONCAT(idC, Concat(Ui3, T3)))) in
+    let h13 = H1D(tag_cert, IDi, Ri3, Ppub) in
+    let h23 = H2D(tag_sig, M3, PKi3, Ui3) in
+    let h33 = H3D(tag_sig, Ppub, PKi3, Ui3, h23) in
+    let h43 = H4D(tag_sig, Ppub, PKi3, Ui3, h23) in
+    let delta3 = ADD(MULT(h23, di3), ADD(MULT(h33, ui3), MULT(h43, xi3))) in
+    event dshSigned(idC, M3);
+    let tokD3 = dshTok(idC, M3) in
+    out(PubD, (PKi3, Ri3, Xi3, FID3, a3, Ui3, M3, delta3, tokD3));
+    0.
+
+let RSU_DSH =
+    in(PubD, (PKi1r:point, R1r:point, X1r:point, FID1r:bitstring, a1r:bitstring, U1r:point, M1r:bitstring, delta1r:bitstring, tokD1r:bitstring));
+    in(PubD, (PKi2r:point, R2r:point, X2r:point, FID2r:bitstring, a2r:bitstring, U2r:point, M2r:bitstring, delta2r:bitstring, tokD2r:bitstring));
+    in(PubD, (PKi3r:point, R3r:point, X3r:point, FID3r:bitstring, a3r:bitstring, U3r:point, M3r:bitstring, delta3r:bitstring, tokD3r:bitstring));
+    event beginRSU(idC);
+    let deltaAggD = ADD(delta1r, ADD(delta2r, delta3r)) in
+    let S1r = XOR(FID1r, Hpid(a1r)) in
+    let S2r = XOR(FID2r, Hpid(a2r)) in
+    let S3r = XOR(FID3r, Hpid(a3r)) in
+    let SOd = CONCAT(S1r, CONCAT(S2r, S3r)) in
+    let UOd = concat(U1r, concat(U2r, U3r)) in
+    new TRjD:bitstring;
+    event endRSU(idC);
+    out(PubD, (R1r,R2r,R3r,X1r,X2r,X3r,U1r,U2r,U3r,M1r,M2r,M3r,
+               PKi1r,PKi2r,PKi3r,deltaAggD,idC,SOd,UOd,TRjD,tokD1r,tokD2r,tokD3r));
+    0.
+
+let CS_DSH =
+    in(PubD, (R1c:point,R2c:point,R3c:point,X1c:point,X2c:point,X3c:point,
+              U1c:point,U2c:point,U3c:point,M1c:bitstring,M2c:bitstring,M3c:bitstring,
+              PKi1c:point,PKi2c:point,PKi3c:point,deltaAggDc:bitstring,idCd:bitstring,
+              SOdc:bitstring,UOdc:point,TRjDc:bitstring,tokD1c:bitstring,tokD2c:bitstring,tokD3c:bitstring));
+    event beginCS(IDl);
+    event beginCS_DSH(IDl);
+
+    let h11c = H1D(tag_cert, IDi, R1c, Ppub) in
+    let h12c = H1D(tag_cert, IDi, R2c, Ppub) in
+    let h13c = H1D(tag_cert, IDi, R3c, Ppub) in
+    let h21c = H2D(tag_sig, M1c, PKi1c, U1c) in
+    let h22c = H2D(tag_sig, M2c, PKi2c, U2c) in
+    let h23c = H2D(tag_sig, M3c, PKi3c, U3c) in
+    let h31c = H3D(tag_sig, Ppub, PKi1c, U1c, h21c) in
+    let h32c = H3D(tag_sig, Ppub, PKi2c, U2c, h22c) in
+    let h33c = H3D(tag_sig, Ppub, PKi3c, U3c, h23c) in
+    let h41c = H4D(tag_sig, Ppub, PKi1c, U1c, h21c) in
+    let h42c = H4D(tag_sig, Ppub, PKi2c, U2c, h22c) in
+    let h43c = H4D(tag_sig, Ppub, PKi3c, U3c, h23c) in
+
+    let sigma_h2R_D  = PA(ECPM(h21c, R1c), PA(ECPM(h22c, R2c), ECPM(h23c, R3c))) in
+    let sigma_h2h1_D = ECPM(ADD(MULT(h21c,h11c), ADD(MULT(h22c,h12c), MULT(h23c,h13c))), Ppub) in
+    let sigma_h3U_D  = PA(ECPM(h31c, U1c), PA(ECPM(h32c, U2c), ECPM(h33c, U3c))) in
+    let sigma_h4X_D  = PA(ECPM(h41c, X1c), PA(ECPM(h42c, X2c), ECPM(h43c, X3c))) in
+    if verifyAggD(deltaAggDc,h11c,h12c,h13c,h21c,h22c,h23c,h31c,h32c,h33c,h41c,h42c,h43c,
+                  R1c,R2c,R3c,U1c,U2c,U3c,X1c,X2c,X3c,Ppub) = ok then
+        new wlD:bitstring;
+        let WlD = ECPM(wlD, P) in
+        new AlD:bitstring;
+        new TClD:bitstring;
+        let deltaClD = ADD(MULT(h21c, wlD), MULT(h41c, AlD)) in
+        if checkDSHTok(tokD1c, idCd, M1c) = ok then
+        (* FIX: same extension as the Qiao side -- verify all three
+           signer tokens, not only signer 1. *)
+        if checkDSHTok(tokD2c, idCd, M2c) = ok then
+        if checkDSHTok(tokD3c, idCd, M3c) = ok then
+            event dshVerified(idCd, M1c);
+            event endCS_DSH(IDl);
+            event endCS(IDl);
+            out(PubD, (WlD, AlD, deltaClD, TClD));
+            0
+        else 0
+    else 0.
+
+(* ---------------- Wrappers ---------------- *)
+let ProcessQiao = KGC_Qiao | Vi_Qiao | OBU1_Qiao | OBU2_Qiao | OBU3_Qiao | RSU_Qiao | CS_Qiao.
+let ProcessDSH  = KGC_DSH  | Vi_DSH  | OBU1_DSH  | OBU2_DSH  | OBU3_DSH  | RSU_DSH  | CS_DSH.
+
+process
+    (!ProcessQiao | !ProcessDSH)

@@ -1,0 +1,664 @@
+Linear part: No equation.
+Convergent part:
+XOR(XOR(a,b),b) = a
+verify_pop(mk_pop(x),ECPM(x,P)) = ok
+checkQiaoTok(qiaoTok(id,msg),id,msg) = ok
+checkDSHTok(dshTok(id,msg),id,msg) = ok
+verifyAggQ(ADD(ADD(MULT(h21,d1),ADD(MULT(h31,u1),MULT(h41,x1))),ADD(ADD(MULT(h22,d2),ADD(MULT(h32,u2),MULT(h42,x2))),ADD(MULT(h23,d3),ADD(MULT(h33,u3),MULT(h43,x3))))),h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,R1,R2,R3,U1,U2,U3,X1,X2,X3,pp) = ok
+verifyAggD(ADD(ADD(MULT(h21,d1),ADD(MULT(h31,u1),MULT(h41,x1))),ADD(ADD(MULT(h22,d2),ADD(MULT(h32,u2),MULT(h42,x2))),ADD(MULT(h23,d3),ADD(MULT(h33,u3),MULT(h43,x3))))),h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,R1,R2,R3,U1,U2,U3,X1,X2,X3,pp) = ok
+Completing equations...
+Completed equations:
+verifyAggD(ADD(ADD(MULT(h21,d1),ADD(MULT(h31,u1),MULT(h41,x1))),ADD(ADD(MULT(h22,d2),ADD(MULT(h32,u2),MULT(h42,x2))),ADD(MULT(h23,d3),ADD(MULT(h33,u3),MULT(h43,x3))))),h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,R1,R2,R3,U1,U2,U3,X1,X2,X3,pp) = ok
+verifyAggQ(ADD(ADD(MULT(h21,d1),ADD(MULT(h31,u1),MULT(h41,x1))),ADD(ADD(MULT(h22,d2),ADD(MULT(h32,u2),MULT(h42,x2))),ADD(MULT(h23,d3),ADD(MULT(h33,u3),MULT(h43,x3))))),h11,h12,h13,h21,h22,h23,h31,h32,h33,h41,h42,h43,R1,R2,R3,U1,U2,U3,X1,X2,X3,pp) = ok
+checkDSHTok(dshTok(id,msg),id,msg) = ok
+checkQiaoTok(qiaoTok(id,msg),id,msg) = ok
+verify_pop(mk_pop(x),ECPM(x,P)) = ok
+XOR(XOR(a,b),b) = a
+Process 0 (that is, the initial process):
+(
+    {1}!
+    (
+        {2}in(SecQ, IDq: bitstring);
+        {3}new ri_q: bitstring;
+        {4}let Ri_q: point = ECPM(ri_q,P) in
+        {5}let h1_q: bitstring = H1(IDq,Ri_q,Ppub) in
+        {6}let di_q: bitstring = ADD(ri_q,MULT(s,h1_q)) in
+        {7}out(SecQ, (di_q,Ri_q))
+    ) | (
+        {8}out(SecQ, IDi);
+        {9}in(SecQ, (di_q_recv: bitstring,Ri_q_recv: point));
+        {10}event beginVi(IDi);
+        {11}if (ECPM(di_q_recv,P) = PA(Ri_q_recv,ECPM(H1(IDi,Ri_q_recv,Ppub),Ppub))) then
+        {12}new xi_q: bitstring;
+        {13}let Xi_q: point = ECPM(xi_q,P) in
+        {14}let PKi_q: point = concat(Ri_q_recv,Xi_q) in
+        {15}new FID1_q: bitstring;
+        {16}new FID2_q: bitstring;
+        {17}new FID3_q: bitstring;
+        {18}new a1_q: bitstring;
+        {19}new a2_q: bitstring;
+        {20}new a3_q: bitstring;
+        {21}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID1_q,a1_q));
+        {22}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID2_q,a2_q));
+        {23}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID3_q,a3_q));
+        {24}event endVi(IDi)
+    ) | (
+        {25}in(IntQ, (PKi1: point,Ri1: point,Xi1: point,di1: bitstring,xi1: bitstring,FID1: bitstring,a1: bitstring));
+        {26}event beginOBU(idC);
+        {27}new ui1: bitstring;
+        {28}let Ui1: point = ECPM(ui1,P) in
+        {29}new T1: bitstring;
+        {30}let M1: bitstring = CONCAT(FID1,CONCAT(a1,CONCAT(idC,Concat(Ui1,T1)))) in
+        {31}let h11: bitstring = H1(IDi,Ri1,Ppub) in
+        {32}let h21: bitstring = H2(M1,PKi1,Ui1) in
+        {33}let h31: bitstring = H3(Ppub,PKi1,Ui1,h21) in
+        {34}let h41: bitstring = H4Q(Ppub,PKi1,Ui1,h21) in
+        {35}let delta1: bitstring = ADD(MULT(h21,di1),ADD(MULT(h31,ui1),MULT(h41,xi1))) in
+        {36}event qiaoSigned(idC,M1);
+        {37}let tokQ1: bitstring = qiaoTok(idC,M1) in
+        {38}out(PubQ, (PKi1,Ri1,Xi1,FID1,a1,Ui1,M1,delta1,tokQ1));
+        {39}in(PubQ, (WlQ: point,AlQ: bitstring,deltaClQ: bitstring,TClQ: bitstring));
+        {40}let NO1Q: point = ECPM(ADD(xi1,di1),WlQ) in
+        {41}let p1Q: bitstring = H5(NO1Q) in
+        {42}let k1Q: bitstring = function(AlQ,p1Q) in
+        {43}let K1Q: point = ECPM(k1Q,NO1Q) in
+        {44}event obuSession(idC,K1Q);
+        {45}let encMarkerQ: bitstring = senc(testSecretQ,K1Q) in
+        {46}out(PubQ, encMarkerQ);
+        {47}event endOBU(idC)
+    ) | (
+        {48}in(IntQ, (PKi2: point,Ri2: point,Xi2: point,di2: bitstring,xi2: bitstring,FID2: bitstring,a2: bitstring));
+        {49}new ui2: bitstring;
+        {50}let Ui2: point = ECPM(ui2,P) in
+        {51}new T2: bitstring;
+        {52}let M2: bitstring = CONCAT(FID2,CONCAT(a2,CONCAT(idC,Concat(Ui2,T2)))) in
+        {53}let h12: bitstring = H1(IDi,Ri2,Ppub) in
+        {54}let h22: bitstring = H2(M2,PKi2,Ui2) in
+        {55}let h32: bitstring = H3(Ppub,PKi2,Ui2,h22) in
+        {56}let h42: bitstring = H4Q(Ppub,PKi2,Ui2,h22) in
+        {57}let delta2: bitstring = ADD(MULT(h22,di2),ADD(MULT(h32,ui2),MULT(h42,xi2))) in
+        {58}event qiaoSigned(idC,M2);
+        {59}let tokQ2: bitstring = qiaoTok(idC,M2) in
+        {60}out(PubQ, (PKi2,Ri2,Xi2,FID2,a2,Ui2,M2,delta2,tokQ2))
+    ) | (
+        {61}in(IntQ, (PKi3: point,Ri3: point,Xi3: point,di3: bitstring,xi3: bitstring,FID3: bitstring,a3: bitstring));
+        {62}new ui3: bitstring;
+        {63}let Ui3: point = ECPM(ui3,P) in
+        {64}new T3: bitstring;
+        {65}let M3: bitstring = CONCAT(FID3,CONCAT(a3,CONCAT(idC,Concat(Ui3,T3)))) in
+        {66}let h13: bitstring = H1(IDi,Ri3,Ppub) in
+        {67}let h23: bitstring = H2(M3,PKi3,Ui3) in
+        {68}let h33: bitstring = H3(Ppub,PKi3,Ui3,h23) in
+        {69}let h43: bitstring = H4Q(Ppub,PKi3,Ui3,h23) in
+        {70}let delta3: bitstring = ADD(MULT(h23,di3),ADD(MULT(h33,ui3),MULT(h43,xi3))) in
+        {71}event qiaoSigned(idC,M3);
+        {72}let tokQ3: bitstring = qiaoTok(idC,M3) in
+        {73}out(PubQ, (PKi3,Ri3,Xi3,FID3,a3,Ui3,M3,delta3,tokQ3))
+    ) | (
+        {74}in(PubQ, (PKi1r: point,R1r: point,X1r: point,FID1r: bitstring,a1r: bitstring,U1r: point,M1r: bitstring,delta1r: bitstring,tokQ1r: bitstring));
+        {75}in(PubQ, (PKi2r: point,R2r: point,X2r: point,FID2r: bitstring,a2r: bitstring,U2r: point,M2r: bitstring,delta2r: bitstring,tokQ2r: bitstring));
+        {76}in(PubQ, (PKi3r: point,R3r: point,X3r: point,FID3r: bitstring,a3r: bitstring,U3r: point,M3r: bitstring,delta3r: bitstring,tokQ3r: bitstring));
+        {77}event beginRSU(idC);
+        {78}let deltaAggQ: bitstring = ADD(delta1r,ADD(delta2r,delta3r)) in
+        {79}let S1r: bitstring = XOR(FID1r,Hpid(a1r)) in
+        {80}let S2r: bitstring = XOR(FID2r,Hpid(a2r)) in
+        {81}let S3r: bitstring = XOR(FID3r,Hpid(a3r)) in
+        {82}let SOq: bitstring = CONCAT(S1r,CONCAT(S2r,S3r)) in
+        {83}let UOq: point = concat(U1r,concat(U2r,U3r)) in
+        {84}new TRjQ: bitstring;
+        {85}event endRSU(idC);
+        {86}out(PubQ, (R1r,R2r,R3r,X1r,X2r,X3r,U1r,U2r,U3r,M1r,M2r,M3r,PKi1r,PKi2r,PKi3r,deltaAggQ,idC,SOq,UOq,TRjQ,tokQ1r,tokQ2r,tokQ3r))
+    ) | (
+        {87}in(PubQ, (R1c: point,R2c: point,R3c: point,X1c: point,X2c: point,X3c: point,U1c: point,U2c: point,U3c: point,M1c: bitstring,M2c: bitstring,M3c: bitstring,PKi1c: point,PKi2c: point,PKi3c: point,deltaAggQc: bitstring,idCq: bitstring,SOqc: bitstring,UOqc: point,TRjQc: bitstring,tokQ1c: bitstring,tokQ2c: bitstring,tokQ3c: bitstring));
+        {88}event beginCS(IDl);
+        {89}event beginCS_Qiao(IDl);
+        {90}let h11c: bitstring = H1(IDi,R1c,Ppub) in
+        {91}let h12c: bitstring = H1(IDi,R2c,Ppub) in
+        {92}let h13c: bitstring = H1(IDi,R3c,Ppub) in
+        {93}let h21c: bitstring = H2(M1c,PKi1c,U1c) in
+        {94}let h22c: bitstring = H2(M2c,PKi2c,U2c) in
+        {95}let h23c: bitstring = H2(M3c,PKi3c,U3c) in
+        {96}let h31c: bitstring = H3(Ppub,PKi1c,U1c,h21c) in
+        {97}let h32c: bitstring = H3(Ppub,PKi2c,U2c,h22c) in
+        {98}let h33c: bitstring = H3(Ppub,PKi3c,U3c,h23c) in
+        {99}let h41c: bitstring = H4Q(Ppub,PKi1c,U1c,h21c) in
+        {100}let h42c: bitstring = H4Q(Ppub,PKi2c,U2c,h22c) in
+        {101}let h43c: bitstring = H4Q(Ppub,PKi3c,U3c,h23c) in
+        {102}let sigma_h2R_Q: point = PA(ECPM(h21c,R1c),PA(ECPM(h22c,R2c),ECPM(h23c,R3c))) in
+        {103}let sigma_h2h1_Q: point = ECPM(ADD(MULT(h21c,h11c),ADD(MULT(h22c,h12c),MULT(h23c,h13c))),Ppub) in
+        {104}let sigma_h3U_Q: point = PA(ECPM(h31c,U1c),PA(ECPM(h32c,U2c),ECPM(h33c,U3c))) in
+        {105}let sigma_h4X_Q: point = PA(ECPM(h41c,X1c),PA(ECPM(h42c,X2c),ECPM(h43c,X3c))) in
+        {106}if (verifyAggQ(deltaAggQc,h11c,h12c,h13c,h21c,h22c,h23c,h31c,h32c,h33c,h41c,h42c,h43c,R1c,R2c,R3c,U1c,U2c,U3c,X1c,X2c,X3c,Ppub) = ok) then
+        {107}new wlQ: bitstring;
+        {108}let WlQ_1: point = ECPM(wlQ,P) in
+        {109}new AlQ_1: bitstring;
+        {110}new TClQ_1: bitstring;
+        {111}let deltaClQ_1: bitstring = ADD(MULT(h21c,wlQ),MULT(h41c,AlQ_1)) in
+        {112}if (checkQiaoTok(tokQ1c,idCq,M1c) = ok) then
+        {113}if (checkQiaoTok(tokQ2c,idCq,M2c) = ok) then
+        {114}if (checkQiaoTok(tokQ3c,idCq,M3c) = ok) then
+        {115}event qiaoVerified(idCq,M1c);
+        {116}event endCS_Qiao(IDl);
+        {117}event endCS(IDl);
+        {118}out(PubQ, (WlQ_1,AlQ_1,deltaClQ_1,TClQ_1))
+    )
+) | (
+    {119}!
+    (
+        {120}in(SecD, (IDd: bitstring,Xi_d_recv: point,pop_recv: bitstring));
+        {121}if (verify_pop(pop_recv,Xi_d_recv) = ok) then
+        {122}new ri_d: bitstring;
+        {123}let Ri_d: point = ECPM(ri_d,P) in
+        {124}let h1_d: bitstring = H1D(tag_cert,IDd,Ri_d,Ppub) in
+        {125}let di_d: bitstring = ADD(ri_d,MULT(s,h1_d)) in
+        {126}out(SecD, (di_d,Ri_d))
+    ) | (
+        {127}new xi_d: bitstring;
+        {128}let Xi_d: point = ECPM(xi_d,P) in
+        {129}let pop_d: bitstring = mk_pop(xi_d) in
+        {130}out(SecD, (IDi,Xi_d,pop_d));
+        {131}in(SecD, (di_d_recv: bitstring,Ri_d_recv: point));
+        {132}event beginVi(IDi);
+        {133}if (ECPM(di_d_recv,P) = PA(Ri_d_recv,ECPM(H1D(tag_cert,IDi,Ri_d_recv,Ppub),Ppub))) then
+        {134}let PKi_d: point = concat(Ri_d_recv,Xi_d) in
+        {135}new FID1_d: bitstring;
+        {136}new FID2_d: bitstring;
+        {137}new FID3_d: bitstring;
+        {138}new a1_d: bitstring;
+        {139}new a2_d: bitstring;
+        {140}new a3_d: bitstring;
+        {141}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID1_d,a1_d));
+        {142}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID2_d,a2_d));
+        {143}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID3_d,a3_d));
+        {144}event endVi(IDi)
+    ) | (
+        {145}in(IntD, (PKi1_1: point,Ri1_1: point,Xi1_1: point,di1_1: bitstring,xi1_1: bitstring,FID1_1: bitstring,a1_1: bitstring));
+        {146}event beginOBU(idC);
+        {147}new T1_1: bitstring;
+        {148}let base1: bitstring = CONCAT(FID1_1,CONCAT(a1_1,CONCAT(idC,T1_1))) in
+        {149}let ui1_1: bitstring = NONCE(CONCAT(tag_nonce,base1)) in
+        {150}let Ui1_1: point = ECPM(ui1_1,P) in
+        {151}let M1_1: bitstring = CONCAT(FID1_1,CONCAT(a1_1,CONCAT(idC,Concat(Ui1_1,T1_1)))) in
+        {152}let h11_1: bitstring = H1D(tag_cert,IDi,Ri1_1,Ppub) in
+        {153}let h21_1: bitstring = H2D(tag_sig,M1_1,PKi1_1,Ui1_1) in
+        {154}let h31_1: bitstring = H3D(tag_sig,Ppub,PKi1_1,Ui1_1,h21_1) in
+        {155}let h41_1: bitstring = H4D(tag_sig,Ppub,PKi1_1,Ui1_1,h21_1) in
+        {156}let delta1_1: bitstring = ADD(MULT(h21_1,di1_1),ADD(MULT(h31_1,ui1_1),MULT(h41_1,xi1_1))) in
+        {157}event dshSigned(idC,M1_1);
+        {158}let tokD1: bitstring = dshTok(idC,M1_1) in
+        {159}out(PubD, (PKi1_1,Ri1_1,Xi1_1,FID1_1,a1_1,Ui1_1,M1_1,delta1_1,tokD1));
+        {160}in(PubD, (WlD: point,AlD: bitstring,deltaClD: bitstring,TClD: bitstring));
+        {161}let NO1D: point = ECPM(ADD(xi1_1,di1_1),WlD) in
+        {162}let p1D: bitstring = H5(NO1D) in
+        {163}let k1D: bitstring = function(AlD,p1D) in
+        {164}let K1D: point = ECPM(k1D,NO1D) in
+        {165}event obuSession(idC,K1D);
+        {166}let encMarkerD: bitstring = senc(testSecretD,K1D) in
+        {167}out(PubD, encMarkerD);
+        {168}event endOBU(idC)
+    ) | (
+        {169}in(IntD, (PKi2_1: point,Ri2_1: point,Xi2_1: point,di2_1: bitstring,xi2_1: bitstring,FID2_1: bitstring,a2_1: bitstring));
+        {170}new T2_1: bitstring;
+        {171}let base2: bitstring = CONCAT(FID2_1,CONCAT(a2_1,CONCAT(idC,T2_1))) in
+        {172}let ui2_1: bitstring = NONCE(CONCAT(tag_nonce,base2)) in
+        {173}let Ui2_1: point = ECPM(ui2_1,P) in
+        {174}let M2_1: bitstring = CONCAT(FID2_1,CONCAT(a2_1,CONCAT(idC,Concat(Ui2_1,T2_1)))) in
+        {175}let h12_1: bitstring = H1D(tag_cert,IDi,Ri2_1,Ppub) in
+        {176}let h22_1: bitstring = H2D(tag_sig,M2_1,PKi2_1,Ui2_1) in
+        {177}let h32_1: bitstring = H3D(tag_sig,Ppub,PKi2_1,Ui2_1,h22_1) in
+        {178}let h42_1: bitstring = H4D(tag_sig,Ppub,PKi2_1,Ui2_1,h22_1) in
+        {179}let delta2_1: bitstring = ADD(MULT(h22_1,di2_1),ADD(MULT(h32_1,ui2_1),MULT(h42_1,xi2_1))) in
+        {180}event dshSigned(idC,M2_1);
+        {181}let tokD2: bitstring = dshTok(idC,M2_1) in
+        {182}out(PubD, (PKi2_1,Ri2_1,Xi2_1,FID2_1,a2_1,Ui2_1,M2_1,delta2_1,tokD2))
+    ) | (
+        {183}in(IntD, (PKi3_1: point,Ri3_1: point,Xi3_1: point,di3_1: bitstring,xi3_1: bitstring,FID3_1: bitstring,a3_1: bitstring));
+        {184}new T3_1: bitstring;
+        {185}let base3: bitstring = CONCAT(FID3_1,CONCAT(a3_1,CONCAT(idC,T3_1))) in
+        {186}let ui3_1: bitstring = NONCE(CONCAT(tag_nonce,base3)) in
+        {187}let Ui3_1: point = ECPM(ui3_1,P) in
+        {188}let M3_1: bitstring = CONCAT(FID3_1,CONCAT(a3_1,CONCAT(idC,Concat(Ui3_1,T3_1)))) in
+        {189}let h13_1: bitstring = H1D(tag_cert,IDi,Ri3_1,Ppub) in
+        {190}let h23_1: bitstring = H2D(tag_sig,M3_1,PKi3_1,Ui3_1) in
+        {191}let h33_1: bitstring = H3D(tag_sig,Ppub,PKi3_1,Ui3_1,h23_1) in
+        {192}let h43_1: bitstring = H4D(tag_sig,Ppub,PKi3_1,Ui3_1,h23_1) in
+        {193}let delta3_1: bitstring = ADD(MULT(h23_1,di3_1),ADD(MULT(h33_1,ui3_1),MULT(h43_1,xi3_1))) in
+        {194}event dshSigned(idC,M3_1);
+        {195}let tokD3: bitstring = dshTok(idC,M3_1) in
+        {196}out(PubD, (PKi3_1,Ri3_1,Xi3_1,FID3_1,a3_1,Ui3_1,M3_1,delta3_1,tokD3))
+    ) | (
+        {197}in(PubD, (PKi1r_1: point,R1r_1: point,X1r_1: point,FID1r_1: bitstring,a1r_1: bitstring,U1r_1: point,M1r_1: bitstring,delta1r_1: bitstring,tokD1r: bitstring));
+        {198}in(PubD, (PKi2r_1: point,R2r_1: point,X2r_1: point,FID2r_1: bitstring,a2r_1: bitstring,U2r_1: point,M2r_1: bitstring,delta2r_1: bitstring,tokD2r: bitstring));
+        {199}in(PubD, (PKi3r_1: point,R3r_1: point,X3r_1: point,FID3r_1: bitstring,a3r_1: bitstring,U3r_1: point,M3r_1: bitstring,delta3r_1: bitstring,tokD3r: bitstring));
+        {200}event beginRSU(idC);
+        {201}let deltaAggD: bitstring = ADD(delta1r_1,ADD(delta2r_1,delta3r_1)) in
+        {202}let S1r_1: bitstring = XOR(FID1r_1,Hpid(a1r_1)) in
+        {203}let S2r_1: bitstring = XOR(FID2r_1,Hpid(a2r_1)) in
+        {204}let S3r_1: bitstring = XOR(FID3r_1,Hpid(a3r_1)) in
+        {205}let SOd: bitstring = CONCAT(S1r_1,CONCAT(S2r_1,S3r_1)) in
+        {206}let UOd: point = concat(U1r_1,concat(U2r_1,U3r_1)) in
+        {207}new TRjD: bitstring;
+        {208}event endRSU(idC);
+        {209}out(PubD, (R1r_1,R2r_1,R3r_1,X1r_1,X2r_1,X3r_1,U1r_1,U2r_1,U3r_1,M1r_1,M2r_1,M3r_1,PKi1r_1,PKi2r_1,PKi3r_1,deltaAggD,idC,SOd,UOd,TRjD,tokD1r,tokD2r,tokD3r))
+    ) | (
+        {210}in(PubD, (R1c_1: point,R2c_1: point,R3c_1: point,X1c_1: point,X2c_1: point,X3c_1: point,U1c_1: point,U2c_1: point,U3c_1: point,M1c_1: bitstring,M2c_1: bitstring,M3c_1: bitstring,PKi1c_1: point,PKi2c_1: point,PKi3c_1: point,deltaAggDc: bitstring,idCd: bitstring,SOdc: bitstring,UOdc: point,TRjDc: bitstring,tokD1c: bitstring,tokD2c: bitstring,tokD3c: bitstring));
+        {211}event beginCS(IDl);
+        {212}event beginCS_DSH(IDl);
+        {213}let h11c_1: bitstring = H1D(tag_cert,IDi,R1c_1,Ppub) in
+        {214}let h12c_1: bitstring = H1D(tag_cert,IDi,R2c_1,Ppub) in
+        {215}let h13c_1: bitstring = H1D(tag_cert,IDi,R3c_1,Ppub) in
+        {216}let h21c_1: bitstring = H2D(tag_sig,M1c_1,PKi1c_1,U1c_1) in
+        {217}let h22c_1: bitstring = H2D(tag_sig,M2c_1,PKi2c_1,U2c_1) in
+        {218}let h23c_1: bitstring = H2D(tag_sig,M3c_1,PKi3c_1,U3c_1) in
+        {219}let h31c_1: bitstring = H3D(tag_sig,Ppub,PKi1c_1,U1c_1,h21c_1) in
+        {220}let h32c_1: bitstring = H3D(tag_sig,Ppub,PKi2c_1,U2c_1,h22c_1) in
+        {221}let h33c_1: bitstring = H3D(tag_sig,Ppub,PKi3c_1,U3c_1,h23c_1) in
+        {222}let h41c_1: bitstring = H4D(tag_sig,Ppub,PKi1c_1,U1c_1,h21c_1) in
+        {223}let h42c_1: bitstring = H4D(tag_sig,Ppub,PKi2c_1,U2c_1,h22c_1) in
+        {224}let h43c_1: bitstring = H4D(tag_sig,Ppub,PKi3c_1,U3c_1,h23c_1) in
+        {225}let sigma_h2R_D: point = PA(ECPM(h21c_1,R1c_1),PA(ECPM(h22c_1,R2c_1),ECPM(h23c_1,R3c_1))) in
+        {226}let sigma_h2h1_D: point = ECPM(ADD(MULT(h21c_1,h11c_1),ADD(MULT(h22c_1,h12c_1),MULT(h23c_1,h13c_1))),Ppub) in
+        {227}let sigma_h3U_D: point = PA(ECPM(h31c_1,U1c_1),PA(ECPM(h32c_1,U2c_1),ECPM(h33c_1,U3c_1))) in
+        {228}let sigma_h4X_D: point = PA(ECPM(h41c_1,X1c_1),PA(ECPM(h42c_1,X2c_1),ECPM(h43c_1,X3c_1))) in
+        {229}if (verifyAggD(deltaAggDc,h11c_1,h12c_1,h13c_1,h21c_1,h22c_1,h23c_1,h31c_1,h32c_1,h33c_1,h41c_1,h42c_1,h43c_1,R1c_1,R2c_1,R3c_1,U1c_1,U2c_1,U3c_1,X1c_1,X2c_1,X3c_1,Ppub) = ok) then
+        {230}new wlD: bitstring;
+        {231}let WlD_1: point = ECPM(wlD,P) in
+        {232}new AlD_1: bitstring;
+        {233}new TClD_1: bitstring;
+        {234}let deltaClD_1: bitstring = ADD(MULT(h21c_1,wlD),MULT(h41c_1,AlD_1)) in
+        {235}if (checkDSHTok(tokD1c,idCd,M1c_1) = ok) then
+        {236}if (checkDSHTok(tokD2c,idCd,M2c_1) = ok) then
+        {237}if (checkDSHTok(tokD3c,idCd,M3c_1) = ok) then
+        {238}event dshVerified(idCd,M1c_1);
+        {239}event endCS_DSH(IDl);
+        {240}event endCS(IDl);
+        {241}out(PubD, (WlD_1,AlD_1,deltaClD_1,TClD_1))
+    )
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+(
+    {1}!
+    (
+        {2}in(SecQ, IDq: bitstring);
+        {3}new ri_q: bitstring;
+        {4}let Ri_q: point = ECPM(ri_q,P) in
+        {5}let h1_q: bitstring = H1(IDq,Ri_q,Ppub) in
+        {6}let di_q: bitstring = ADD(ri_q,MULT(s,h1_q)) in
+        {7}out(SecQ, (di_q,Ri_q))
+    ) | (
+        {8}out(SecQ, IDi);
+        {9}in(SecQ, (di_q_recv: bitstring,Ri_q_recv: point));
+        {10}event beginVi(IDi);
+        {11}if (ECPM(di_q_recv,P) = PA(Ri_q_recv,ECPM(H1(IDi,Ri_q_recv,Ppub),Ppub))) then
+        {12}new xi_q: bitstring;
+        {15}new FID1_q: bitstring;
+        {16}new FID2_q: bitstring;
+        {17}new FID3_q: bitstring;
+        {18}new a1_q: bitstring;
+        {19}new a2_q: bitstring;
+        {20}new a3_q: bitstring;
+        {13}let Xi_q: point = ECPM(xi_q,P) in
+        {14}let PKi_q: point = concat(Ri_q_recv,Xi_q) in
+        {21}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID1_q,a1_q));
+        {22}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID2_q,a2_q));
+        {23}out(IntQ, (PKi_q,Ri_q_recv,Xi_q,di_q_recv,xi_q,FID3_q,a3_q));
+        {24}event endVi(IDi)
+    ) | (
+        {25}in(IntQ, (PKi1: point,Ri1: point,Xi1: point,di1: bitstring,xi1: bitstring,FID1: bitstring,a1: bitstring));
+        {26}event beginOBU(idC);
+        {27}new ui1: bitstring;
+        {29}new T1: bitstring;
+        {28}let Ui1: point = ECPM(ui1,P) in
+        {30}let M1: bitstring = CONCAT(FID1,CONCAT(a1,CONCAT(idC,Concat(Ui1,T1)))) in
+        {36}event qiaoSigned(idC,M1);
+        {37}let tokQ1: bitstring = qiaoTok(idC,M1) in
+        {32}let h21: bitstring = H2(M1,PKi1,Ui1) in
+        {34}let h41: bitstring = H4Q(Ppub,PKi1,Ui1,h21) in
+        {33}let h31: bitstring = H3(Ppub,PKi1,Ui1,h21) in
+        {35}let delta1: bitstring = ADD(MULT(h21,di1),ADD(MULT(h31,ui1),MULT(h41,xi1))) in
+        {38}out(PubQ, (PKi1,Ri1,Xi1,FID1,a1,Ui1,M1,delta1,tokQ1));
+        {39}in(PubQ, (WlQ: point,AlQ: bitstring,deltaClQ: bitstring,TClQ: bitstring));
+        {40}let NO1Q: point = ECPM(ADD(xi1,di1),WlQ) in
+        {41}let p1Q: bitstring = H5(NO1Q) in
+        {42}let k1Q: bitstring = function(AlQ,p1Q) in
+        {43}let K1Q: point = ECPM(k1Q,NO1Q) in
+        {44}event obuSession(idC,K1Q);
+        {45}let encMarkerQ: bitstring = senc(testSecretQ,K1Q) in
+        {46}out(PubQ, encMarkerQ);
+        {47}event endOBU(idC)
+    ) | (
+        {48}in(IntQ, (PKi2: point,Ri2: point,Xi2: point,di2: bitstring,xi2: bitstring,FID2: bitstring,a2: bitstring));
+        {49}new ui2: bitstring;
+        {51}new T2: bitstring;
+        {50}let Ui2: point = ECPM(ui2,P) in
+        {52}let M2: bitstring = CONCAT(FID2,CONCAT(a2,CONCAT(idC,Concat(Ui2,T2)))) in
+        {58}event qiaoSigned(idC,M2);
+        {59}let tokQ2: bitstring = qiaoTok(idC,M2) in
+        {54}let h22: bitstring = H2(M2,PKi2,Ui2) in
+        {56}let h42: bitstring = H4Q(Ppub,PKi2,Ui2,h22) in
+        {55}let h32: bitstring = H3(Ppub,PKi2,Ui2,h22) in
+        {57}let delta2: bitstring = ADD(MULT(h22,di2),ADD(MULT(h32,ui2),MULT(h42,xi2))) in
+        {60}out(PubQ, (PKi2,Ri2,Xi2,FID2,a2,Ui2,M2,delta2,tokQ2))
+    ) | (
+        {61}in(IntQ, (PKi3: point,Ri3: point,Xi3: point,di3: bitstring,xi3: bitstring,FID3: bitstring,a3: bitstring));
+        {62}new ui3: bitstring;
+        {64}new T3: bitstring;
+        {63}let Ui3: point = ECPM(ui3,P) in
+        {65}let M3: bitstring = CONCAT(FID3,CONCAT(a3,CONCAT(idC,Concat(Ui3,T3)))) in
+        {71}event qiaoSigned(idC,M3);
+        {72}let tokQ3: bitstring = qiaoTok(idC,M3) in
+        {67}let h23: bitstring = H2(M3,PKi3,Ui3) in
+        {69}let h43: bitstring = H4Q(Ppub,PKi3,Ui3,h23) in
+        {68}let h33: bitstring = H3(Ppub,PKi3,Ui3,h23) in
+        {70}let delta3: bitstring = ADD(MULT(h23,di3),ADD(MULT(h33,ui3),MULT(h43,xi3))) in
+        {73}out(PubQ, (PKi3,Ri3,Xi3,FID3,a3,Ui3,M3,delta3,tokQ3))
+    ) | (
+        {74}in(PubQ, (PKi1r: point,R1r: point,X1r: point,FID1r: bitstring,a1r: bitstring,U1r: point,M1r: bitstring,delta1r: bitstring,tokQ1r: bitstring));
+        {75}in(PubQ, (PKi2r: point,R2r: point,X2r: point,FID2r: bitstring,a2r: bitstring,U2r: point,M2r: bitstring,delta2r: bitstring,tokQ2r: bitstring));
+        {76}in(PubQ, (PKi3r: point,R3r: point,X3r: point,FID3r: bitstring,a3r: bitstring,U3r: point,M3r: bitstring,delta3r: bitstring,tokQ3r: bitstring));
+        {77}event beginRSU(idC);
+        {84}new TRjQ: bitstring;
+        {85}event endRSU(idC);
+        {83}let UOq: point = concat(U1r,concat(U2r,U3r)) in
+        {81}let S3r: bitstring = XOR(FID3r,Hpid(a3r)) in
+        {80}let S2r: bitstring = XOR(FID2r,Hpid(a2r)) in
+        {79}let S1r: bitstring = XOR(FID1r,Hpid(a1r)) in
+        {82}let SOq: bitstring = CONCAT(S1r,CONCAT(S2r,S3r)) in
+        {78}let deltaAggQ: bitstring = ADD(delta1r,ADD(delta2r,delta3r)) in
+        {86}out(PubQ, (R1r,R2r,R3r,X1r,X2r,X3r,U1r,U2r,U3r,M1r,M2r,M3r,PKi1r,PKi2r,PKi3r,deltaAggQ,idC,SOq,UOq,TRjQ,tokQ1r,tokQ2r,tokQ3r))
+    ) | (
+        {87}in(PubQ, (R1c: point,R2c: point,R3c: point,X1c: point,X2c: point,X3c: point,U1c: point,U2c: point,U3c: point,M1c: bitstring,M2c: bitstring,M3c: bitstring,PKi1c: point,PKi2c: point,PKi3c: point,deltaAggQc: bitstring,idCq: bitstring,SOqc: bitstring,UOqc: point,TRjQc: bitstring,tokQ1c: bitstring,tokQ2c: bitstring,tokQ3c: bitstring));
+        {88}event beginCS(IDl);
+        {89}event beginCS_Qiao(IDl);
+        {95}let h23c: bitstring = H2(M3c,PKi3c,U3c) in
+        {101}let h43c: bitstring = H4Q(Ppub,PKi3c,U3c,h23c) in
+        {94}let h22c: bitstring = H2(M2c,PKi2c,U2c) in
+        {100}let h42c: bitstring = H4Q(Ppub,PKi2c,U2c,h22c) in
+        {93}let h21c: bitstring = H2(M1c,PKi1c,U1c) in
+        {99}let h41c: bitstring = H4Q(Ppub,PKi1c,U1c,h21c) in
+        {98}let h33c: bitstring = H3(Ppub,PKi3c,U3c,h23c) in
+        {97}let h32c: bitstring = H3(Ppub,PKi2c,U2c,h22c) in
+        {96}let h31c: bitstring = H3(Ppub,PKi1c,U1c,h21c) in
+        {92}let h13c: bitstring = H1(IDi,R3c,Ppub) in
+        {91}let h12c: bitstring = H1(IDi,R2c,Ppub) in
+        {90}let h11c: bitstring = H1(IDi,R1c,Ppub) in
+        {106}if (verifyAggQ(deltaAggQc,h11c,h12c,h13c,h21c,h22c,h23c,h31c,h32c,h33c,h41c,h42c,h43c,R1c,R2c,R3c,U1c,U2c,U3c,X1c,X2c,X3c,Ppub) = ok) then
+        {107}new wlQ: bitstring;
+        {109}new AlQ_1: bitstring;
+        {110}new TClQ_1: bitstring;
+        {112}if (checkQiaoTok(tokQ1c,idCq,M1c) = ok) then
+        {113}if (checkQiaoTok(tokQ2c,idCq,M2c) = ok) then
+        {114}if (checkQiaoTok(tokQ3c,idCq,M3c) = ok) then
+        {115}event qiaoVerified(idCq,M1c);
+        {116}event endCS_Qiao(IDl);
+        {117}event endCS(IDl);
+        {111}let deltaClQ_1: bitstring = ADD(MULT(h21c,wlQ),MULT(h41c,AlQ_1)) in
+        {108}let WlQ_1: point = ECPM(wlQ,P) in
+        {118}out(PubQ, (WlQ_1,AlQ_1,deltaClQ_1,TClQ_1))
+    )
+) | (
+    {119}!
+    (
+        {120}in(SecD, (IDd: bitstring,Xi_d_recv: point,pop_recv: bitstring));
+        {121}if (verify_pop(pop_recv,Xi_d_recv) = ok) then
+        {122}new ri_d: bitstring;
+        {123}let Ri_d: point = ECPM(ri_d,P) in
+        {124}let h1_d: bitstring = H1D(tag_cert,IDd,Ri_d,Ppub) in
+        {125}let di_d: bitstring = ADD(ri_d,MULT(s,h1_d)) in
+        {126}out(SecD, (di_d,Ri_d))
+    ) | (
+        {127}new xi_d: bitstring;
+        {129}let pop_d: bitstring = mk_pop(xi_d) in
+        {128}let Xi_d: point = ECPM(xi_d,P) in
+        {130}out(SecD, (IDi,Xi_d,pop_d));
+        {131}in(SecD, (di_d_recv: bitstring,Ri_d_recv: point));
+        {132}event beginVi(IDi);
+        {133}if (ECPM(di_d_recv,P) = PA(Ri_d_recv,ECPM(H1D(tag_cert,IDi,Ri_d_recv,Ppub),Ppub))) then
+        {135}new FID1_d: bitstring;
+        {136}new FID2_d: bitstring;
+        {137}new FID3_d: bitstring;
+        {138}new a1_d: bitstring;
+        {139}new a2_d: bitstring;
+        {140}new a3_d: bitstring;
+        {134}let PKi_d: point = concat(Ri_d_recv,Xi_d) in
+        {141}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID1_d,a1_d));
+        {142}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID2_d,a2_d));
+        {143}out(IntD, (PKi_d,Ri_d_recv,Xi_d,di_d_recv,xi_d,FID3_d,a3_d));
+        {144}event endVi(IDi)
+    ) | (
+        {145}in(IntD, (PKi1_1: point,Ri1_1: point,Xi1_1: point,di1_1: bitstring,xi1_1: bitstring,FID1_1: bitstring,a1_1: bitstring));
+        {146}event beginOBU(idC);
+        {147}new T1_1: bitstring;
+        {148}let base1: bitstring = CONCAT(FID1_1,CONCAT(a1_1,CONCAT(idC,T1_1))) in
+        {149}let ui1_1: bitstring = NONCE(CONCAT(tag_nonce,base1)) in
+        {150}let Ui1_1: point = ECPM(ui1_1,P) in
+        {151}let M1_1: bitstring = CONCAT(FID1_1,CONCAT(a1_1,CONCAT(idC,Concat(Ui1_1,T1_1)))) in
+        {157}event dshSigned(idC,M1_1);
+        {158}let tokD1: bitstring = dshTok(idC,M1_1) in
+        {153}let h21_1: bitstring = H2D(tag_sig,M1_1,PKi1_1,Ui1_1) in
+        {155}let h41_1: bitstring = H4D(tag_sig,Ppub,PKi1_1,Ui1_1,h21_1) in
+        {154}let h31_1: bitstring = H3D(tag_sig,Ppub,PKi1_1,Ui1_1,h21_1) in
+        {156}let delta1_1: bitstring = ADD(MULT(h21_1,di1_1),ADD(MULT(h31_1,ui1_1),MULT(h41_1,xi1_1))) in
+        {159}out(PubD, (PKi1_1,Ri1_1,Xi1_1,FID1_1,a1_1,Ui1_1,M1_1,delta1_1,tokD1));
+        {160}in(PubD, (WlD: point,AlD: bitstring,deltaClD: bitstring,TClD: bitstring));
+        {161}let NO1D: point = ECPM(ADD(xi1_1,di1_1),WlD) in
+        {162}let p1D: bitstring = H5(NO1D) in
+        {163}let k1D: bitstring = function(AlD,p1D) in
+        {164}let K1D: point = ECPM(k1D,NO1D) in
+        {165}event obuSession(idC,K1D);
+        {166}let encMarkerD: bitstring = senc(testSecretD,K1D) in
+        {167}out(PubD, encMarkerD);
+        {168}event endOBU(idC)
+    ) | (
+        {169}in(IntD, (PKi2_1: point,Ri2_1: point,Xi2_1: point,di2_1: bitstring,xi2_1: bitstring,FID2_1: bitstring,a2_1: bitstring));
+        {170}new T2_1: bitstring;
+        {171}let base2: bitstring = CONCAT(FID2_1,CONCAT(a2_1,CONCAT(idC,T2_1))) in
+        {172}let ui2_1: bitstring = NONCE(CONCAT(tag_nonce,base2)) in
+        {173}let Ui2_1: point = ECPM(ui2_1,P) in
+        {174}let M2_1: bitstring = CONCAT(FID2_1,CONCAT(a2_1,CONCAT(idC,Concat(Ui2_1,T2_1)))) in
+        {180}event dshSigned(idC,M2_1);
+        {181}let tokD2: bitstring = dshTok(idC,M2_1) in
+        {176}let h22_1: bitstring = H2D(tag_sig,M2_1,PKi2_1,Ui2_1) in
+        {178}let h42_1: bitstring = H4D(tag_sig,Ppub,PKi2_1,Ui2_1,h22_1) in
+        {177}let h32_1: bitstring = H3D(tag_sig,Ppub,PKi2_1,Ui2_1,h22_1) in
+        {179}let delta2_1: bitstring = ADD(MULT(h22_1,di2_1),ADD(MULT(h32_1,ui2_1),MULT(h42_1,xi2_1))) in
+        {182}out(PubD, (PKi2_1,Ri2_1,Xi2_1,FID2_1,a2_1,Ui2_1,M2_1,delta2_1,tokD2))
+    ) | (
+        {183}in(IntD, (PKi3_1: point,Ri3_1: point,Xi3_1: point,di3_1: bitstring,xi3_1: bitstring,FID3_1: bitstring,a3_1: bitstring));
+        {184}new T3_1: bitstring;
+        {185}let base3: bitstring = CONCAT(FID3_1,CONCAT(a3_1,CONCAT(idC,T3_1))) in
+        {186}let ui3_1: bitstring = NONCE(CONCAT(tag_nonce,base3)) in
+        {187}let Ui3_1: point = ECPM(ui3_1,P) in
+        {188}let M3_1: bitstring = CONCAT(FID3_1,CONCAT(a3_1,CONCAT(idC,Concat(Ui3_1,T3_1)))) in
+        {194}event dshSigned(idC,M3_1);
+        {195}let tokD3: bitstring = dshTok(idC,M3_1) in
+        {190}let h23_1: bitstring = H2D(tag_sig,M3_1,PKi3_1,Ui3_1) in
+        {192}let h43_1: bitstring = H4D(tag_sig,Ppub,PKi3_1,Ui3_1,h23_1) in
+        {191}let h33_1: bitstring = H3D(tag_sig,Ppub,PKi3_1,Ui3_1,h23_1) in
+        {193}let delta3_1: bitstring = ADD(MULT(h23_1,di3_1),ADD(MULT(h33_1,ui3_1),MULT(h43_1,xi3_1))) in
+        {196}out(PubD, (PKi3_1,Ri3_1,Xi3_1,FID3_1,a3_1,Ui3_1,M3_1,delta3_1,tokD3))
+    ) | (
+        {197}in(PubD, (PKi1r_1: point,R1r_1: point,X1r_1: point,FID1r_1: bitstring,a1r_1: bitstring,U1r_1: point,M1r_1: bitstring,delta1r_1: bitstring,tokD1r: bitstring));
+        {198}in(PubD, (PKi2r_1: point,R2r_1: point,X2r_1: point,FID2r_1: bitstring,a2r_1: bitstring,U2r_1: point,M2r_1: bitstring,delta2r_1: bitstring,tokD2r: bitstring));
+        {199}in(PubD, (PKi3r_1: point,R3r_1: point,X3r_1: point,FID3r_1: bitstring,a3r_1: bitstring,U3r_1: point,M3r_1: bitstring,delta3r_1: bitstring,tokD3r: bitstring));
+        {200}event beginRSU(idC);
+        {207}new TRjD: bitstring;
+        {208}event endRSU(idC);
+        {206}let UOd: point = concat(U1r_1,concat(U2r_1,U3r_1)) in
+        {204}let S3r_1: bitstring = XOR(FID3r_1,Hpid(a3r_1)) in
+        {203}let S2r_1: bitstring = XOR(FID2r_1,Hpid(a2r_1)) in
+        {202}let S1r_1: bitstring = XOR(FID1r_1,Hpid(a1r_1)) in
+        {205}let SOd: bitstring = CONCAT(S1r_1,CONCAT(S2r_1,S3r_1)) in
+        {201}let deltaAggD: bitstring = ADD(delta1r_1,ADD(delta2r_1,delta3r_1)) in
+        {209}out(PubD, (R1r_1,R2r_1,R3r_1,X1r_1,X2r_1,X3r_1,U1r_1,U2r_1,U3r_1,M1r_1,M2r_1,M3r_1,PKi1r_1,PKi2r_1,PKi3r_1,deltaAggD,idC,SOd,UOd,TRjD,tokD1r,tokD2r,tokD3r))
+    ) | (
+        {210}in(PubD, (R1c_1: point,R2c_1: point,R3c_1: point,X1c_1: point,X2c_1: point,X3c_1: point,U1c_1: point,U2c_1: point,U3c_1: point,M1c_1: bitstring,M2c_1: bitstring,M3c_1: bitstring,PKi1c_1: point,PKi2c_1: point,PKi3c_1: point,deltaAggDc: bitstring,idCd: bitstring,SOdc: bitstring,UOdc: point,TRjDc: bitstring,tokD1c: bitstring,tokD2c: bitstring,tokD3c: bitstring));
+        {211}event beginCS(IDl);
+        {212}event beginCS_DSH(IDl);
+        {218}let h23c_1: bitstring = H2D(tag_sig,M3c_1,PKi3c_1,U3c_1) in
+        {224}let h43c_1: bitstring = H4D(tag_sig,Ppub,PKi3c_1,U3c_1,h23c_1) in
+        {217}let h22c_1: bitstring = H2D(tag_sig,M2c_1,PKi2c_1,U2c_1) in
+        {223}let h42c_1: bitstring = H4D(tag_sig,Ppub,PKi2c_1,U2c_1,h22c_1) in
+        {216}let h21c_1: bitstring = H2D(tag_sig,M1c_1,PKi1c_1,U1c_1) in
+        {222}let h41c_1: bitstring = H4D(tag_sig,Ppub,PKi1c_1,U1c_1,h21c_1) in
+        {221}let h33c_1: bitstring = H3D(tag_sig,Ppub,PKi3c_1,U3c_1,h23c_1) in
+        {220}let h32c_1: bitstring = H3D(tag_sig,Ppub,PKi2c_1,U2c_1,h22c_1) in
+        {219}let h31c_1: bitstring = H3D(tag_sig,Ppub,PKi1c_1,U1c_1,h21c_1) in
+        {215}let h13c_1: bitstring = H1D(tag_cert,IDi,R3c_1,Ppub) in
+        {214}let h12c_1: bitstring = H1D(tag_cert,IDi,R2c_1,Ppub) in
+        {213}let h11c_1: bitstring = H1D(tag_cert,IDi,R1c_1,Ppub) in
+        {229}if (verifyAggD(deltaAggDc,h11c_1,h12c_1,h13c_1,h21c_1,h22c_1,h23c_1,h31c_1,h32c_1,h33c_1,h41c_1,h42c_1,h43c_1,R1c_1,R2c_1,R3c_1,U1c_1,U2c_1,U3c_1,X1c_1,X2c_1,X3c_1,Ppub) = ok) then
+        {230}new wlD: bitstring;
+        {232}new AlD_1: bitstring;
+        {233}new TClD_1: bitstring;
+        {235}if (checkDSHTok(tokD1c,idCd,M1c_1) = ok) then
+        {236}if (checkDSHTok(tokD2c,idCd,M2c_1) = ok) then
+        {237}if (checkDSHTok(tokD3c,idCd,M3c_1) = ok) then
+        {238}event dshVerified(idCd,M1c_1);
+        {239}event endCS_DSH(IDl);
+        {240}event endCS(IDl);
+        {234}let deltaClD_1: bitstring = ADD(MULT(h21c_1,wlD),MULT(h41c_1,AlD_1)) in
+        {231}let WlD_1: point = ECPM(wlD,P) in
+        {241}out(PubD, (WlD_1,AlD_1,deltaClD_1,TClD_1))
+    )
+)
+
+-- Query not attacker(xi_q[Ri_q_recv = v,di_q_recv = v_1,!1 = v_2]) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 26 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query not attacker(xi_q[Ri_q_recv = v,di_q_recv = v_1,!1 = v_2])
+RESULT not attacker(xi_q[Ri_q_recv = v,di_q_recv = v_1,!1 = v_2]) is true.
+-- Query not attacker(xi_d[!1 = v]) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 26 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query not attacker(xi_d[!1 = v])
+RESULT not attacker(xi_d[!1 = v]) is true.
+-- Query not attacker(testSecretQ[]) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 26 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query not attacker(testSecretQ[])
+RESULT not attacker(testSecretQ[]) is true.
+-- Query not attacker(testSecretD[]) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 26 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query not attacker(testSecretD[])
+RESULT not attacker(testSecretD[]) is true.
+-- Query inj-event(endVi(id)) ==> inj-event(beginVi(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 26 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query inj-event(endVi(id)) ==> inj-event(beginVi(id))
+RESULT inj-event(endVi(id)) ==> inj-event(beginVi(id)) is true.
+-- Query inj-event(endOBU(id)) ==> inj-event(beginOBU(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 30 rules.
+400 rules inserted. Base: 354 rules (59 with conclusion selected). Queue: 8 rules.
+Starting query inj-event(endOBU(id)) ==> inj-event(beginOBU(id))
+RESULT inj-event(endOBU(id)) ==> inj-event(beginOBU(id)) is true.
+-- Query inj-event(endRSU(id)) ==> inj-event(beginRSU(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 191 rules (60 with conclusion selected). Queue: 39 rules.
+400 rules inserted. Base: 340 rules (61 with conclusion selected). Queue: 8 rules.
+Starting query inj-event(endRSU(id)) ==> inj-event(beginRSU(id))
+goal reachable: b-inj-event(beginRSU(idC[]),@occ200_1) && attacker(PKi3r_2) && attacker(R3r_2) && attacker(X3r_2) && attacker(FID3r_2) && attacker(a3r_2) && attacker(U3r_2) && attacker(M3r_2) && attacker(delta3r_2) && attacker(tokD3r_1) && attacker(PKi2r_2) && attacker(R2r_2) && attacker(X2r_2) && attacker(FID2r_2) && attacker(a2r_2) && attacker(U2r_2) && attacker(M2r_2) && attacker(delta2r_2) && attacker(tokD2r_1) && attacker(PKi1r_2) && attacker(R1r_2) && attacker(X1r_2) && attacker(FID1r_2) && attacker(a1r_2) && attacker(U1r_2) && attacker(M1r_2) && attacker(delta1r_2) && attacker(tokD1r_1) -> inj-event(endRSU(idC[]),@occ208_1)
+The 1st hypothesis occurs strictly before the conclusion.
+The 2nd, 3rd, 4th, 5th, 6th, 7th, 8th, 9th, 10th, 11th, 12th, 13th, 14th, 15th, 16th, 17th, 18th, 19th, 20th, 21st, 22nd, 23rd, 24th, 25th, 26th, 27th, 28th hypotheses occur before the conclusion.
+Abbreviations:
+@occ208_1 = @occ208[tokD3r = tokD3r_1,delta3r_1 = delta3r_2,M3r_1 = M3r_2,U3r_1 = U3r_2,a3r_1 = a3r_2,FID3r_1 = FID3r_2,X3r_1 = X3r_2,R3r_1 = R3r_2,PKi3r_1 = PKi3r_2,tokD2r = tokD2r_1,delta2r_1 = delta2r_2,M2r_1 = M2r_2,U2r_1 = U2r_2,a2r_1 = a2r_2,FID2r_1 = FID2r_2,X2r_1 = X2r_2,R2r_1 = R2r_2,PKi2r_1 = PKi2r_2,tokD1r = tokD1r_1,delta1r_1 = delta1r_2,M1r_1 = M1r_2,U1r_1 = U1r_2,a1r_1 = a1r_2,FID1r_1 = FID1r_2,X1r_1 = X1r_2,R1r_1 = R1r_2,PKi1r_1 = PKi1r_2,!1 = @sid]
+@occ200_1 = @occ200[tokD3r = tokD3r_1,delta3r_1 = delta3r_2,M3r_1 = M3r_2,U3r_1 = U3r_2,a3r_1 = a3r_2,FID3r_1 = FID3r_2,X3r_1 = X3r_2,R3r_1 = R3r_2,PKi3r_1 = PKi3r_2,tokD2r = tokD2r_1,delta2r_1 = delta2r_2,M2r_1 = M2r_2,U2r_1 = U2r_2,a2r_1 = a2r_2,FID2r_1 = FID2r_2,X2r_1 = X2r_2,R2r_1 = R2r_2,PKi2r_1 = PKi2r_2,tokD1r = tokD1r_1,delta1r_1 = delta1r_2,M1r_1 = M1r_2,U1r_1 = U1r_2,a1r_1 = a1r_2,FID1r_1 = FID1r_2,X1r_1 = X1r_2,R1r_1 = R1r_2,PKi1r_1 = PKi1r_2,!1 = @sid]
+goal reachable: b-inj-event(beginRSU(idC[]),@occ77_1) && attacker(PKi3r_2) && attacker(R3r_2) && attacker(X3r_2) && attacker(FID3r_2) && attacker(a3r_2) && attacker(U3r_2) && attacker(M3r_2) && attacker(delta3r_2) && attacker(tokQ3r_1) && attacker(PKi2r_2) && attacker(R2r_2) && attacker(X2r_2) && attacker(FID2r_2) && attacker(a2r_2) && attacker(U2r_2) && attacker(M2r_2) && attacker(delta2r_2) && attacker(tokQ2r_1) && attacker(PKi1r_2) && attacker(R1r_2) && attacker(X1r_2) && attacker(FID1r_2) && attacker(a1r_2) && attacker(U1r_2) && attacker(M1r_2) && attacker(delta1r_2) && attacker(tokQ1r_1) -> inj-event(endRSU(idC[]),@occ85_1)
+The 1st hypothesis occurs strictly before the conclusion.
+The 2nd, 3rd, 4th, 5th, 6th, 7th, 8th, 9th, 10th, 11th, 12th, 13th, 14th, 15th, 16th, 17th, 18th, 19th, 20th, 21st, 22nd, 23rd, 24th, 25th, 26th, 27th, 28th hypotheses occur before the conclusion.
+Abbreviations:
+@occ85_1 = @occ85[tokQ3r = tokQ3r_1,delta3r = delta3r_2,M3r = M3r_2,U3r = U3r_2,a3r = a3r_2,FID3r = FID3r_2,X3r = X3r_2,R3r = R3r_2,PKi3r = PKi3r_2,tokQ2r = tokQ2r_1,delta2r = delta2r_2,M2r = M2r_2,U2r = U2r_2,a2r = a2r_2,FID2r = FID2r_2,X2r = X2r_2,R2r = R2r_2,PKi2r = PKi2r_2,tokQ1r = tokQ1r_1,delta1r = delta1r_2,M1r = M1r_2,U1r = U1r_2,a1r = a1r_2,FID1r = FID1r_2,X1r = X1r_2,R1r = R1r_2,PKi1r = PKi1r_2,!1 = @sid]
+@occ77_1 = @occ77[tokQ3r = tokQ3r_1,delta3r = delta3r_2,M3r = M3r_2,U3r = U3r_2,a3r = a3r_2,FID3r = FID3r_2,X3r = X3r_2,R3r = R3r_2,PKi3r = PKi3r_2,tokQ2r = tokQ2r_1,delta2r = delta2r_2,M2r = M2r_2,U2r = U2r_2,a2r = a2r_2,FID2r = FID2r_2,X2r = X2r_2,R2r = R2r_2,PKi2r = PKi2r_2,tokQ1r = tokQ1r_1,delta1r = delta1r_2,M1r = M1r_2,U1r = U1r_2,a1r = a1r_2,FID1r = FID1r_2,X1r = X1r_2,R1r = R1r_2,PKi1r = PKi1r_2,!1 = @sid]
+RESULT inj-event(endRSU(id)) ==> inj-event(beginRSU(id)) is true.
+-- Query inj-event(endCS(id)) ==> inj-event(beginCS(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 31 rules.
+400 rules inserted. Base: 358 rules (59 with conclusion selected). Queue: 10 rules.
+Starting query inj-event(endCS(id)) ==> inj-event(beginCS(id))
+RESULT inj-event(endCS(id)) ==> inj-event(beginCS(id)) is true.
+-- Query inj-event(endCS_Qiao(id)) ==> inj-event(beginCS_Qiao(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 29 rules.
+400 rules inserted. Base: 351 rules (59 with conclusion selected). Queue: 9 rules.
+Starting query inj-event(endCS_Qiao(id)) ==> inj-event(beginCS_Qiao(id))
+RESULT inj-event(endCS_Qiao(id)) ==> inj-event(beginCS_Qiao(id)) is true.
+-- Query inj-event(endCS_DSH(id)) ==> inj-event(beginCS_DSH(id)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (59 with conclusion selected). Queue: 28 rules.
+400 rules inserted. Base: 351 rules (59 with conclusion selected). Queue: 9 rules.
+Starting query inj-event(endCS_DSH(id)) ==> inj-event(beginCS_DSH(id))
+RESULT inj-event(endCS_DSH(id)) ==> inj-event(beginCS_DSH(id)) is true.
+-- Query event(qiaoVerified(id,msg)) ==> event(qiaoSigned(id,msg)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (58 with conclusion selected). Queue: 33 rules.
+400 rules inserted. Base: 357 rules (59 with conclusion selected). Queue: 9 rules.
+Starting query event(qiaoVerified(id,msg)) ==> event(qiaoSigned(id,msg))
+RESULT event(qiaoVerified(id,msg)) ==> event(qiaoSigned(id,msg)) is true.
+-- Query event(dshVerified(id,msg)) ==> event(dshSigned(id,msg)) in process 1.
+Translating the process into Horn clauses...
+select mess(SecQ[],IDq_1)/-5000
+Completing...
+200 rules inserted. Base: 194 rules (58 with conclusion selected). Queue: 33 rules.
+400 rules inserted. Base: 357 rules (59 with conclusion selected). Queue: 9 rules.
+Starting query event(dshVerified(id,msg)) ==> event(dshSigned(id,msg))
+RESULT event(dshVerified(id,msg)) ==> event(dshSigned(id,msg)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query not attacker(xi_q[Ri_q_recv = v,di_q_recv = v_1,!1 = v_2]) is true.
+
+Query not attacker(xi_d[!1 = v]) is true.
+
+Query not attacker(testSecretQ[]) is true.
+
+Query not attacker(testSecretD[]) is true.
+
+Query inj-event(endVi(id)) ==> inj-event(beginVi(id)) is true.
+
+Query inj-event(endOBU(id)) ==> inj-event(beginOBU(id)) is true.
+
+Query inj-event(endRSU(id)) ==> inj-event(beginRSU(id)) is true.
+
+Query inj-event(endCS(id)) ==> inj-event(beginCS(id)) is true.
+
+Query inj-event(endCS_Qiao(id)) ==> inj-event(beginCS_Qiao(id)) is true.
+
+Query inj-event(endCS_DSH(id)) ==> inj-event(beginCS_DSH(id)) is true.
+
+Query event(qiaoVerified(id,msg)) ==> event(qiaoSigned(id,msg)) is true.
+
+Query event(dshVerified(id,msg)) ==> event(dshSigned(id,msg)) is true.
+
+--------------------------------------------------------------
+
